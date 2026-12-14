@@ -71,7 +71,9 @@ inline bool isStaticArtwork(rack::widget::Widget *w) {
 // For other modules, MetaModule treats a ModuleWidget child as a graphic display if it isn't
 // a param, port, coloured light, screw, SVG image/button, or the panel
 // (see metamodule firmware/vcv_plugin/export/src/app/ModuleWidget.cpp). It identifies them by
-// the top-left position, as MetaModule does: to_mm(widget->box.pos).
+// the top-left position, as MetaModule does: to_mm(widget->box.pos). Displays stacked at the
+// same position (e.g. tabs) can't be told apart that way, so only the first one is listed.
+// Hidden widgets are skipped, since MetaModule never draws them.
 inline std::vector<DisplayChoice> findSelectableDisplays(rack::app::ModuleWidget *mw) {
 	using namespace rack;
 
@@ -84,7 +86,7 @@ inline std::vector<DisplayChoice> findSelectableDisplays(rack::app::ModuleWidget
 	if (auto *comm = dynamic_cast<CommModule *>(mw->module)) {
 		for (auto *child : mw->children) {
 			auto *display = dynamic_cast<GraphicDisplayWidget *>(child);
-			if (!display || !bigEnoughForDisplay(display))
+			if (!display || !display->isVisible() || !bigEnoughForDisplay(display))
 				continue;
 
 			std::string name = "Display";
@@ -102,7 +104,7 @@ inline std::vector<DisplayChoice> findSelectableDisplays(rack::app::ModuleWidget
 
 	std::vector<std::string> class_names;
 	for (auto *child : mw->children) {
-		if (child == mw->getPanel())
+		if (child == mw->getPanel() || !child->isVisible())
 			continue;
 
 		if (dynamic_cast<app::ParamWidget *>(child) || dynamic_cast<app::PortWidget *>(child) ||
@@ -116,9 +118,13 @@ inline std::vector<DisplayChoice> findSelectableDisplays(rack::app::ModuleWidget
 		if (!bigEnoughForDisplay(child) || isHighlight(child))
 			continue;
 
+		HubSelectedDisplay display{
+			.moduleId = moduleId, .x_mm = to_mm(child->box.pos.x), .y_mm = to_mm(child->box.pos.y)};
+		if (std::ranges::any_of(choices, [&](auto const &c) { return c.display == display; }))
+			continue;
+
 		class_names.push_back(displayNameFromClass(demangledClassName(child)));
-		choices.push_back(
-			{"", {.moduleId = moduleId, .x_mm = to_mm(child->box.pos.x), .y_mm = to_mm(child->box.pos.y)}, child});
+		choices.push_back({"", display, child});
 	}
 
 	auto names = nameDisplays(class_names);
