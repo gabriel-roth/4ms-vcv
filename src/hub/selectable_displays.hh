@@ -2,7 +2,7 @@
 #include "CoreModules/elements/units.hh"
 #include "comm/comm_module.hh"
 #include "hub/display_names.hh"
-#include "hub/hub_selected_display.hh"
+#include "hub/hub_idle_display.hh"
 #include "widgets/4ms/4ms_widgets.hh"
 #include <algorithm>
 #include <cstdlib>
@@ -20,7 +20,7 @@ struct DisplayHighlight;
 
 struct DisplayChoice {
 	std::string name;
-	HubSelectedDisplay display;
+	HubIdleDisplay display;
 	rack::widget::Widget *widget;
 };
 
@@ -118,7 +118,7 @@ inline std::vector<DisplayChoice> findSelectableDisplays(rack::app::ModuleWidget
 		if (!bigEnoughForDisplay(child) || isHighlight(child))
 			continue;
 
-		HubSelectedDisplay display{
+		HubIdleDisplay display{
 			.moduleId = moduleId, .x_mm = to_mm(child->box.pos.x), .y_mm = to_mm(child->box.pos.y)};
 		if (std::ranges::any_of(choices, [&](auto const &c) { return c.display == display; }))
 			continue;
@@ -163,14 +163,14 @@ inline bool isHighlight(rack::widget::Widget *w) {
 }
 
 // Menu item for one display: hovering it outlines the display in the rack
-struct SelectedDisplayMenuItem : rack::ui::MenuItem {
+struct IdleDisplayMenuItem : rack::ui::MenuItem {
 	std::function<bool()> isChosen;
 	std::function<void()> choose;
 	int64_t moduleId = -1;
 	rack::widget::Widget *target = nullptr;
 	DisplayHighlight *highlight = nullptr;
 
-	~SelectedDisplayMenuItem() override {
+	~IdleDisplayMenuItem() override {
 		hideHighlight();
 	}
 

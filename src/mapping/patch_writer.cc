@@ -345,14 +345,14 @@ void PatchFileWriter::setExpanderConnections(std::vector<std::pair<int64_t, int6
 	}
 }
 
-void PatchFileWriter::setSelectedDisplay(HubSelectedDisplay const &ss) {
+void PatchFileWriter::setIdleDisplay(HubIdleDisplay const &ss) {
 	if (!ss.is_set() || !idMap.contains(ss.moduleId))
 		return;
 
 	if (ss.lightId)
-		pd.set_selected_display(idMap[ss.moduleId], *ss.lightId);
+		pd.set_idle_display(idMap[ss.moduleId], *ss.lightId);
 	else
-		pd.set_selected_display_at(idMap[ss.moduleId], ss.x_mm, ss.y_mm);
+		pd.set_idle_display_at(idMap[ss.moduleId], ss.x_mm, ss.y_mm);
 }
 
 void PatchFileWriter::addKnobMapSet(unsigned knobSetId, std::string_view knobSetName) {

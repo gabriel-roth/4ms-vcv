@@ -280,7 +280,7 @@ struct HubMediumWidget : MetaModuleHubWidget {
 													hubModule->use_builtin_midi,
 													hubModule->module_aliases,
 													hubModule->auto_map_audio_outs,
-													hubModule->selected_display});
+													hubModule->idle_display});
 		PatchFileWriter::writeToFile(patchFileName, yml);
 	}
 
@@ -305,7 +305,7 @@ struct HubMediumWidget : MetaModuleHubWidget {
 													hubModule->use_builtin_midi,
 													hubModule->module_aliases,
 													hubModule->auto_map_audio_outs,
-													hubModule->selected_display});
+													hubModule->idle_display});
 		if (yml.size() > 256 * 1024 && pluginSettings.wifiVolume == Volume::Internal) {
 			wifiResponseLabel->showFor(180);
 			wifiResponseLabel->text = "File too large for Internal: max is 256kB";
@@ -447,14 +447,14 @@ struct HubMediumWidget : MetaModuleHubWidget {
 		return name;
 	}
 
-	// Name of the selected display, for the menu
-	std::string selectedDisplayName() {
-		if (!hubModule->selected_display.is_set())
+	// Name of the Idle Display, for the menu
+	std::string idleDisplayName() {
+		if (!hubModule->idle_display.is_set())
 			return "None";
 
 		for (auto &e : includedModules()) {
 			for (auto &d : findSelectableDisplays(e.widget)) {
-				if (d.display == hubModule->selected_display)
+				if (d.display == hubModule->idle_display)
 					return d.name;
 			}
 		}
@@ -573,13 +573,13 @@ struct HubMediumWidget : MetaModuleHubWidget {
 
 		menu->addChild(new MenuSeparator());
 
-		auto selected_display_menu =
-			createSubmenuItem("MetaModule selected display", selectedDisplayName(), [this](Menu *menu) {
+		auto idle_display_menu =
+			createSubmenuItem("MetaModule Idle Display", idleDisplayName(), [this](Menu *menu) {
 				menu->addChild(createCheckMenuItem(
 					"None",
 					"",
-					[this]() { return !hubModule->selected_display.is_set(); },
-					[this]() { hubModule->selected_display = {}; }));
+					[this]() { return !hubModule->idle_display.is_set(); },
+					[this]() { hubModule->idle_display = {}; }));
 
 				bool found_any = false;
 				for (auto &e : includedModules()) {
@@ -592,15 +592,15 @@ struct HubMediumWidget : MetaModuleHubWidget {
 					menu->addChild(createMenuLabel(moduleMenuName(e)));
 
 					for (auto &d : displays) {
-						auto *item = new SelectedDisplayMenuItem;
+						auto *item = new IdleDisplayMenuItem;
 						item->text = d.name;
 						item->moduleId = e.module->getId();
 						item->target = d.widget;
 						item->isChosen = [this, display = d.display]() {
-							return hubModule->selected_display == display;
+							return hubModule->idle_display == display;
 						};
 						item->choose = [this, display = d.display]() {
-							hubModule->selected_display = display;
+							hubModule->idle_display = display;
 						};
 						menu->addChild(item);
 					}
@@ -611,7 +611,7 @@ struct HubMediumWidget : MetaModuleHubWidget {
 					menu->addChild(createMenuLabel("No displays in patch"));
 				}
 			});
-		menu->addChild(selected_display_menu);
+		menu->addChild(idle_display_menu);
 
 		menu->addChild(new MenuSeparator());
 
