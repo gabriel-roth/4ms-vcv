@@ -136,6 +136,19 @@ inline std::vector<DisplayChoice> findSelectableDisplays(rack::app::ModuleWidget
 
 // Outline drawn over a display while its menu item is hovered
 struct DisplayHighlight : rack::widget::TransparentWidget {
+	// The owner's pointer to this. The module widget deletes its children, so this can be deleted
+	// before its owner, e.g. when Rack quits with the menu open.
+	DisplayHighlight *&owner_ptr;
+
+	explicit DisplayHighlight(DisplayHighlight *&owner_ptr)
+		: owner_ptr{owner_ptr} {
+		owner_ptr = this;
+	}
+
+	~DisplayHighlight() override {
+		owner_ptr = nullptr;
+	}
+
 	void draw(const DrawArgs &args) override {
 		drawOutline(args);
 	}
@@ -205,20 +218,18 @@ private:
 		if (highlight || !mw || !target || target->parent != mw)
 			return;
 
-		highlight = new DisplayHighlight;
+		new DisplayHighlight{highlight};
 		highlight->box = target->box;
 		mw->addChild(highlight);
 		scrollIntoView(mw);
 	}
 
+	// Don't use APP->scene here: this can be called while the scene is being deleted
 	void hideHighlight() {
 		if (!highlight)
 			return;
-		if (auto *mw = moduleWidget()) {
-			mw->removeChild(highlight);
-			delete highlight;
-		}
-		highlight = nullptr;
+		highlight->parent->removeChild(highlight);
+		delete highlight; // sets highlight to nullptr
 	}
 
 	// Scroll the rack if the module is (partly) out of view
